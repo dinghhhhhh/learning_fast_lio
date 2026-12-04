@@ -71,8 +71,8 @@ LidarMappingNode::LidarMappingNode(const rclcpp::NodeOptions &options) : Node("l
   pub_laser_cloud_full_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/cloud_registered", 20);
   pub_laser_cloud_full_body_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/cloud_registered_body", 20);
   pub_laser_cloud_effect_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/cloud_effected", 20);
-  pub_laser_cloud_map_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/Laser_map", 20);
-  pub_odom_aft_mapped_ = this->create_publisher<nav_msgs::msg::Odometry>("/Odometry", 20);
+  pub_laser_cloud_map_ = this->create_publisher<sensor_msgs::msg::PointCloud2>("/lidar_map", 20);
+  pub_odom_aft_mapped_ = this->create_publisher<nav_msgs::msg::Odometry>("/odometry", 20);
   pub_path_ = this->create_publisher<nav_msgs::msg::Path>("/path", 20);
   tf_broadcaster_ = std::make_unique<tf2_ros::TransformBroadcaster>(*this);
 

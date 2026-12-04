@@ -58,11 +58,11 @@
             path_enable: true
             # /cloud_effected，参与匹配的有效点，世界系。
             effect_map_enable: false
-            # 每秒累积并发布 /Laser_map。/map_save 写的就是这份累积点云，关掉后存图是空的。
+            # 每秒累积并发布 /lidar_map。/map_save 写的就是这份累积点云，关掉后存图是空的。
             map_enable: true
             # 为 false 时不发 /cloud_registered 和 /cloud_registered_body。
             scan_publish_enable:  true
-            # 为 false 时世界系点云用降采样后的点，/cloud_registered 和 /Laser_map 更稀。
+            # 为 false 时世界系点云用降采样后的点，/cloud_registered 和 /lidar_map 更稀。
             dense_publish_enable: false
             # 是否发布 IMU 机体系点云 /cloud_registered_body。
             scan_bodyframe_publish_enable: true

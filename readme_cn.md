@@ -116,17 +116,17 @@ ros2 launch fast_lio mapping.launch.py
 
 | 话题 | 类型 | 何时发布 |
 | --- | --- | --- |
-| `/Odometry` | `nav_msgs/msg/Odometry` | 每帧。`frame_id=camera_init`，`child_frame_id=body`。位姿协方差来自滤波协方差的前 6 维 |
+| `/odometry` | `nav_msgs/msg/Odometry` | 每帧。`frame_id=camera_init`，`child_frame_id=body`。位姿协方差来自滤波协方差的前 6 维 |
 | `/path` | `nav_msgs/msg/Path` | `publish.path_enable` 为 true 时，每 10 帧追加一个位姿 |
 | `/cloud_registered` | `sensor_msgs/msg/PointCloud2` | `publish.scan_publish_enable` 为 true。世界系，`frame_id=camera_init` |
 | `/cloud_registered_body` | `sensor_msgs/msg/PointCloud2` | 上面打开，且 `scan_bodyframe_publish_enable` 为 true。IMU 机体系，`frame_id=body` |
 | `/cloud_effected` | `sensor_msgs/msg/PointCloud2` | `publish.effect_map_enable` 为 true。参与匹配的有效点，世界系 |
-| `/Laser_map` | `sensor_msgs/msg/PointCloud2` | `publish.map_enable` 为 true。每 1 秒发布一次累积点云，世界系 |
+| `/lidar_map` | `sensor_msgs/msg/PointCloud2` | `publish.map_enable` 为 true。每 1 秒发布一次累积点云，世界系 |
 | TF `camera_init` → `body` | — | 与里程计同一时刻 |
 
 `camera_init` 是第一帧 IMU 所在的世界系，`body` 是当前 IMU 系。
 
-`dense_publish_enable` 为 false 时，`/cloud_registered` 和 `/Laser_map` 使用降采样后的点。
+`dense_publish_enable` 为 false 时，`/cloud_registered` 和 `/lidar_map` 使用降采样后的点。
 
 ## 7. 保存点云地图
 
@@ -134,7 +134,7 @@ ros2 launch fast_lio mapping.launch.py
 
 可用的存图路径是服务 `/map_save`（`std_srvs/srv/Trigger`）：
 
-1. `publish.map_enable: true`：每秒把一帧世界系点云累进内存，并发布 `/Laser_map`。`mid360.yaml` 默认打开。
+1. `publish.map_enable: true`：每秒把一帧世界系点云累进内存，并发布 `/lidar_map`。`mid360.yaml` 默认打开。
 2. `pcd_save.pcd_save_enable: true`：允许服务写盘。`mid360.yaml` 默认是 true。
 3. 调用服务后，点云写到参数 `map_file_path`。默认是 `./test.pcd`，相对**启动 launch 时的工作目录**，不是包目录。
 
@@ -186,7 +186,7 @@ pcl_viewer test.pcd
 - `scan_bodyframe_publish_enable`：是否发 `/cloud_registered_body`
 - `path_enable`：是否发 `/path`。`mid360.yaml` 默认 true
 - `effect_map_enable`：是否发 `/cloud_effected`，默认 false
-- `map_enable`：是否每秒累积并发布 `/Laser_map`。`mid360.yaml` 默认 true
+- `map_enable`：是否每秒累积并发布 `/lidar_map`。`mid360.yaml` 默认 true
 
 ## 9. 常见问题
 
