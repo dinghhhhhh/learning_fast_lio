@@ -66,3 +66,25 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# ROS 2 / colcon workspace
+install/
+log/
+.colcon/
+
+# Python (rosidl / ament generated bindings)
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.pytest_cache/
+
+# ROS bags
+*.bag
+*.db3
+*.mcap
+
+# FAST-LIO runtime output (scripts under runtime_log/ stay tracked)
+*.pcd
+runtime_log/*.txt
+runtime_log/*.csv

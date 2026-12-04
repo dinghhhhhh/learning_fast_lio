@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>ikd_tree</name>
+  <version>0.0.0</version>
+  <description>Incremental k-d tree used by FAST-LIO for scan-to-map nearest neighbor search.</description>
+  <maintainer email="dev@livoxtech.com">claydergc</maintainer>
+  <license>BSD</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>libpcl-dev</depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

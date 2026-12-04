@@ -1,0 +1,74 @@
+# Livox MID-360。点云必须是带 timestamp 的 sensor_msgs/PointCloud2。
+/**:
+    ros__parameters:
+        # 为 true 时按扫描线提取面点。默认关掉，直接用原始点做匹配。
+        feature_extract_enable: false
+        # 抽点间隔。3 表示每 3 个点留 1 个，盲区内的点另外丢掉。
+        point_filter_num: 3
+        # 每帧迭代卡尔曼的次数。
+        max_iteration: 3
+        # 当前帧降采样体素边长（米），匹配前使用。
+        filter_size_surf: 0.5
+        # 局部地图体素边长（米）。同一体素里只保留更靠近中心的点。
+        filter_size_map: 0.5
+        # 局部地图立方体边长（米）。靠近边缘时整体平移，滑出的点从 ikd-Tree 删除。
+        cube_side_length: 1000.0
+        # 为 true 时，退出后把每帧耗时写到 fast_lio/runtime_log/fast_lio_time_log.csv。
+        # 无论是否打开，启动都会创建 pos_log.txt、mat_pre.txt、mat_out.txt、dbg.txt。
+        runtime_pos_log_enable: false
+        # /map_save 的输出路径，相对启动 launch 时的工作目录。
+        map_file_path: "./test.pcd"
+
+        common:
+            # 雷达 PointCloud2 与 IMU 话题。
+            lid_topic: "/lidar_0/pointcloud"
+            imu_topic: "/lidar_0/imu"
+            # 没有硬件同步时才打开。首帧雷达与 IMU 相差超过 1 秒，软件对齐一次，精度有限。
+            time_sync_enable: false
+            # 每个 IMU 时间戳减去的固定偏移（秒），与 time_sync_enable 无关。未知时保持 0.0。
+            time_offset_lidar_to_imu: 0.0
+
+        preprocess:
+            # MID-360 线数。点的 line 必须小于该值，特征提取时才按线分桶。
+            scan_line:  4
+            # 盲区半径（米）。更近的点丢弃。
+            blind: 0.5
+
+        mapping:
+            # IMU 测量噪声与零偏随机游走。顺序是加计、陀螺、加计零偏、陀螺零偏。
+            acc_cov: 0.1
+            gyr_cov: 0.1
+            b_acc_cov: 0.0001
+            b_gyr_cov: 0.0001
+            # 视场角（度）。代码会在两侧各留 5° 余量，并把使用的全角封顶到 179.9°。
+            # 360 表示四周都保留，局部地图按这个范围滑动。
+            fov_degree: 360.0
+            # 有效距离（米）。机体离地图盒子边缘小于 1.5 倍该值时，盒子平移。
+            det_range: 100.0
+            # 为 true 时在线估计雷达-IMU 外参。初值可靠时建议关掉。
+            extrinsic_estimation_enable:  true
+            # 雷达在 IMU 坐标系下的平移（米）和旋转（按行展开的 3×3）。
+            extrinsic_T: [ -0.011, -0.02329, 0.04412 ]
+            extrinsic_R: [ 1., 0., 0.,
+                            0., 1., 0.,
+                            0., 0., 1.]
+
+        publish:
+            # /path。每 10 帧追加一次，长轨迹仍会变大。
+            path_enable: true
+            # /cloud_effected，参与匹配的有效点，世界系。
+            effect_map_enable: false
+            # 每秒累积并发布 /Laser_map。/map_save 写的就是这份累积点云，关掉后存图是空的。
+            map_enable: true
+            # 为 false 时不发 /cloud_registered 和 /cloud_registered_body。
+            scan_publish_enable:  true
+            # 为 false 时世界系点云用降采样后的点，/cloud_registered 和 /Laser_map 更稀。
+            dense_publish_enable: false
+            # 是否发布 IMU 机体系点云 /cloud_registered_body。
+            scan_bodyframe_publish_enable: true
+
+        pcd_save:
+            # 为 true 时允许 /map_save 把累积地图写到 map_file_path。
+            pcd_save_enable: true
+            # 当前不生效。退出时写 fast_lio/pcd/scans.pcd 的累积已被关掉。
+            interval: -1
