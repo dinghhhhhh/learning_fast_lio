@@ -3,7 +3,7 @@
 
 // FAST-LIO 交给 esekfom::Esekf 的状态、运动模型和雅可比。
 // 切空间 23 维，嵌入空间 24 维：重力是 S2，DOF 为 2、DIM 为 3。
-// getF 按嵌入维数排列，dfDx 的列按切空间下标排列。下标表见 ikfom/readme.md。
+// getF 按嵌入维数排列，dfDx 的列按切空间下标排列。下标表见 ikfom/README.md。
 
 #include <ikfom/esekfom.hpp>
 

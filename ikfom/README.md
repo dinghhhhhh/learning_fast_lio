@@ -13,35 +13,35 @@
 ```cpp
 #include <ikfom/esekfom.hpp>
 
-esekfom::Esekf<state_ikfom, 12, input_ikfom> kf;
+esekfom::Esekf<StateIkfom, 12, InputIkfom> kf;
 ```
 
-模板参数依次是状态流形、过程噪声维数、输入流形。`12` 对应陀螺噪声、加计噪声、陀螺零偏随机游走、加计零偏随机游走各 3 维。
+模板参数依次是状态流形、过程噪声维数、输入流形。`12` 对应陀螺噪声、加计噪声、陀螺零偏随机游走、加计零偏随机游走各 3 维。成员名都带下划线。
 
-`state_ikfom` 的成员、切空间维数（`DOF`）和在误差状态里的起始下标：
+`StateIkfom` 的成员、切空间维数（`DOF`）和在误差状态里的起始下标：
 
 | 成员 | 类型 | DOF | 误差状态下标 | 含义 |
 | --- | --- | --- | --- | --- |
-| `pos` | `vect3` | 3 | 0 | 位置 |
-| `rot` | `SO3` | 3 | 3 | 姿态 |
-| `offset_R_L_I` | `SO3` | 3 | 6 | 雷达相对 IMU 的旋转 |
-| `offset_T_L_I` | `vect3` | 3 | 9 | 雷达相对 IMU 的平移 |
-| `vel` | `vect3` | 3 | 12 | 速度 |
-| `bg` | `vect3` | 3 | 15 | 陀螺零偏 |
-| `ba` | `vect3` | 3 | 18 | 加计零偏 |
-| `grav` | `S2` | 2 | 21 | 重力，模长固定 |
+| `pos_` | `vect3` | 3 | 0 | 位置 |
+| `rot_` | `SO3` | 3 | 3 | 姿态 |
+| `offset_r_l_i_` | `SO3` | 3 | 6 | 雷达相对 IMU 的旋转 |
+| `offset_t_l_i_` | `vect3` | 3 | 9 | 雷达相对 IMU 的平移 |
+| `vel_` | `vect3` | 3 | 12 | 速度 |
+| `bg_` | `vect3` | 3 | 15 | 陀螺零偏 |
+| `ba_` | `vect3` | 3 | 18 | 加计零偏 |
+| `grav_` | `S2` | 2 | 21 | 重力，模长固定为 9.809 |
 
-误差状态一共 23 维，协方差是 `23×23`。状态在嵌入空间里是 24 维：两个 `SO3` 的切空间仍是 3 维，重力向量是 3 个数、切空间只有 2 维。所以 `get_f` 返回 `24×1`，`df_dx` 是 `24×23`，`df_dw` 是 `24×12`。
+误差状态一共 23 维，协方差是 `23×23`。状态在嵌入空间里是 24 维：两个 `SO3` 的切空间仍是 3 维，重力向量是 3 个数、切空间只有 2 维。所以 `getF` 返回 `24×1`，`dfDx` 是 `24×23`，`dfDw` 是 `24×12`。`getF` 的排列：0:3 速度，3:6 去零偏角速度，12:15 是 `R(a - ba) + g`，其余为 0。
 
 一次扫描里的调用顺序：
 
-1. `ImuProcess` 对每个 IMU 间隔调用 `predict(dt, Q, in)`。`in` 是该间隔的加计和陀螺，`Q` 的四块对角分别是 `cov_gyr`、`cov_acc`、`cov_bias_gyr`、`cov_bias_acc`。
+1. `ImuProcess` 对每个 IMU 间隔调用 `predict(dt, Q, in)`。`in` 的成员是 `acc_` 和 `gyro_`。`Q` 的四块对角依次是 `cov_gyr_`、`cov_acc_`、`cov_bias_gyr_`、`cov_bias_acc_`，来自 yaml 的 `gyr_cov`、`acc_cov`、`b_gyr_cov`、`b_acc_cov`。`processNoiseCov()` 只是 `Q` 的初值，每次 `predict` 前都会被这四块盖掉。
 2. 点云去畸变读 `getX()`，用传播后的位姿把点投到扫描结束时刻。
-3. `lidar_inertial_odometry.cpp` 调用 `updateIteratedDynShareModified(LASER_POINT_COV, solve_time)`。测量维数等于有效点数，每次迭代由 `h_share_model` 重算。
+3. `lidar_inertial_odometry.cpp` 调用 `updateIteratedDynShareModified(kLaserPointCov, solve_time)`。测量维数等于有效点数，每次迭代由 `LidarInertialOdometry::shareModel` 重算。它转到 `matchAndFill`。
 
-`h_share_model` 把每个点变到世界系，在 ikd-Tree 里找平面，残差是点到面的有符号距离。`h_x_` 只有 12 列，对应 `pos`、`rot`、`offset_R_L_I`、`offset_T_L_I`。速度、零偏和重力不直接进这帧的测量雅可比，靠过程模型和下一次传播带过去。关闭外参估计时，外参那 6 列写成 0。
+`matchAndFill` 把每个点变到世界系，在 ikd-Tree 里找平面，残差是点到面的有符号距离。`h_x_` 只有 12 列，对应 `pos_`、`rot_`、`offset_r_l_i_`、`offset_t_l_i_`。速度、零偏和重力不直接进这帧的测量雅可比，靠过程模型和下一次传播带过去。关闭外参估计时，外参那 6 列写成 0。
 
-初始化在 `ImuProcess::IMU_init`：重力取静止加计的反方向、模长 `G_m_s2`，陀螺零偏取均值，外参写入 `offset_*`，再用 `changeX` / `changeP` 放进滤波器。
+初始化在 `ImuProcess::imuInit`：重力方向取静止加计的反方向，写入 `grav_` 时 `S2` 归一化到模长 9.809。陀螺零偏取均值，外参写入 `offset_r_l_i_`、`offset_t_l_i_`，再用 `changeX` / `changeP` 放进滤波器。
 
 ## 目录
 
@@ -71,7 +71,7 @@ ikfom/
 void initDynShare(f, f_x, f_w, h_dyn_share, maximum_iteration, limit[DOF]);
 ```
 
-`limit[i]` 是第 `i` 个误差分量的收敛阈值。FAST-LIO 把 23 维都设成 `0.001`，迭代上限来自参数 `max_iteration`（默认 4）。
+`limit[i]` 是第 `i` 个误差分量的收敛阈值。FAST-LIO 把 23 维都设成 `0.001`，迭代上限来自参数 `max_iteration`（代码缺省 4，`mid360.yaml` 是 3）。
 
 `getX()`、`getP()` 只读。整体替换用 `changeX`、`changeP`。`changeX` 发现三个索引表都空时会重新 `build_*`。
 
@@ -110,7 +110,7 @@ void initDynShare(f, f_x, f_w, h_dyn_share, maximum_iteration, limit[DOF]);
 
 `ShareDataStruct` 用于固定流形测量。`DynShareDataStruct` 用于变维欧氏测量，里面有 `z_`、`h_`、`h_x_`、`h_v_`、`r_`，以及 `valid_` 和 `converge_`。`h_dyn_share_` 的返回类型是 `void`，结果写进这个结构。
 
-FAST-LIO 注册的是 `initDynShare`，更新却调用 `updateIteratedDynShareModified(R, solve_time)`。这个函数按本系统写死了两件事：`R` 是所有点共用的标量（`LASER_POINT_COV`，0.001），`h_x_` 只有前 12 列。残差已经放在 `dyn_share.h_` 里（点到面距离取负，等价于测量值 0 减去预测距离）。点很多时，它计算 `(P/R)⁻¹` 的左上 `12×12` 加上 `HᵀH`，再求一次 23 维逆。迭代进行到倒数第二轮仍未收敛时，会把 `converge` 强制设为真，让最后一轮照常更新协方差。
+FAST-LIO 注册的是 `initDynShare(getF, dfDx, dfDw, shareModel, max_iteration, limit)`，更新却调用 `updateIteratedDynShareModified(R, solve_time)`。这个函数按本系统写死了两件事：`R` 是所有点共用的标量（`kLaserPointCov`，0.001），`h_x_` 只有前 12 列。残差已经放在 `h_` 里（点到面距离取负，等价于测量值 0 减去预测距离）。点很多时，它计算 `(P/R)⁻¹` 的左上 `12×12` 加上 `HᵀH`，再求一次 23 维逆。迭代进行到倒数第二轮仍未收敛时，会把 `converge_` 强制设为真，让最后一轮照常更新协方差。
 
 `esekfom.hpp` 里 `USE_sparse` 默认关闭，矩阵都是稠密的。打开后部分增益计算走 `Eigen::Sparse`，修改版更新没有完整的稀疏分支。
 

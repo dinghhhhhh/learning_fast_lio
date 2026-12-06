@@ -55,26 +55,29 @@ manifold_toolkit/
 
 ## 复合流形
 
-`MTK_BUILD_MANIFOLD` 生成 `boxplus`、`boxminus`、`oplus`，以及 `build_vect_state`、`build_SO3_state`、`build_S2_state`。宏用双层括号。类型名里不能有逗号，所以先 `typedef`：
+`MTK_BUILD_MANIFOLD` 生成 `boxplus`、`boxminus`、`oplus`，以及 `build_vect_state`、`build_SO3_state`、`build_S2_state`。宏用双层括号。类型名里不能有逗号，所以先 `typedef`。
+
+FAST-LIO 的状态在 `fast_lio/src/use_ikfom.hpp`，成员名带下划线。下面是同一套宏，只列出和子块示例有关的字段；完整定义以那个头文件为准。
 
 ```cpp
 typedef mtk::vect<3, double> vect3;
 typedef mtk::SO3<double> SO3;
 typedef mtk::S2<double, 98090, 10000, 1> S2;
 
-MTK_BUILD_MANIFOLD(state_ikfom,
-((vect3, pos))
-((SO3, rot))
-((S2, grav))
+MTK_BUILD_MANIFOLD(StateIkfom,
+((vect3, pos_))
+((SO3, rot_))
+((vect3, vel_))
+((S2, grav_))
 );
 ```
 
-成员指针可以拿子块，状态加字段后下标不用手改：
+成员指针可以拿子块，状态加字段后下标不用手改。过程噪声在同一头文件里是 `ProcessNoiseIkfom`，成员是 `ng_`、`na_`、`nbg_`、`nba_`：
 
 ```cpp
-mtk::setDiagonal<process_noise_ikfom, vect3, 0>(cov, &process_noise_ikfom::ng, 1e-4);
-mtk::subblock(P, &state_ikfom::rot, &state_ikfom::pos);
-mtk::subvector(dx, &state_ikfom::vel);
+mtk::setDiagonal<ProcessNoiseIkfom, vect3, 0>(cov, &ProcessNoiseIkfom::ng_, 0.0001);
+mtk::subblock(P, &StateIkfom::rot_, &StateIkfom::pos_);
+mtk::subvector(dx, &StateIkfom::vel_);
 ```
 
 `get_cov<T>::type` 是 `T::DOF × T::DOF` 的协方差矩阵类型。
